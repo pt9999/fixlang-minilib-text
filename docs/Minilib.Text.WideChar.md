@@ -1,6 +1,6 @@
 # Minilib.Text.WideChar
 
-Defined in minilib-text@0.11.0
+Defined in minilib-text@0.11.1
 
 Wide-character definition and classification.
 
