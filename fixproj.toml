@@ -15,7 +15,7 @@ files = [
     "lib/text/wparser.fix",
 ]
 objects = ["lib.o"]
-preliminary_commands = [["make", "lib.o"]]
+preliminary_commands = [["make", "-s", "lib.o", "CFLAGS=-Wall"]]
 
 [build.test]
 opt_level = "basic"
