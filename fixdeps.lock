@@ -1,4 +1,4 @@
-proj_file_hash = "0e59df3f1699ad8441119dc1b5b43456"
+proj_file_hash = "118b316f4fa7aa82475ab1a205dc1b48"
 
 [[dependencies]]
 name = "character"
@@ -11,12 +11,12 @@ rev = "fd75a6634ec0c919f2d1703112d25da9a3c2346e"
 
 [[dependencies]]
 name = "minilib-common"
-version = "0.15.1"
-path = ".fixlang/deps/minilib-common_0.15.1"
+version = "0.16.0"
+path = ".fixlang/deps/minilib-common_0.16.0"
 
 [dependencies.git]
 repo = "https://github.com/pt9999/fixlang-minilib-common.git"
-rev = "54e03f2e9e4354fdf06593480bfde03e492af883"
+rev = "32fdac590842eac49a518706cae88c50069c5b8d"
 
 [[dependencies]]
 name = "time"

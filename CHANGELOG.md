@@ -1,3 +1,7 @@
+## 0.12.0
+### Changed
+- fixproj.toml: Bumped `fix_version` to 1.7.0. Depends on minilib-common@0.16.0.
+
 ## 0.11.1
 ### Changed
 - Added `-s` option and `CFLAGS=-Wall` option to the `make` command that builds `lib.o`.
