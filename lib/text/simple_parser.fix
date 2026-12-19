@@ -2,6 +2,30 @@
 // - Stream of characters
 // - Basic parsers such as character matching
 // - Create complex parsers with composition
+//
+// # Examples
+// ```fix
+// # module DocTest;
+// # import Character;
+// # import Minilib.Text.SimpleParser;
+// ignore_whitespaces: Parser () = match_str_class(Character::is_space).forget;
+//
+// // Parses strings like `"name = 123"`.
+// parse_key_value: Parser (String, I64) = (
+//   let name = *match_str_class(Character::is_alnum);
+//   ignore_whitespaces;;
+//   match_char('=');;
+//   ignore_whitespaces;;
+//   let value = *match_integer;
+//   pure $ (name, value)
+// );
+//
+// main: IO () = (
+//   let str = "price = 120";
+//   let res = parse_key_value.eval_parser_str(str);
+//   assert_eq(|_|"", ok $ ("price", 120), res)
+// );
+// ```
 module Minilib.Text.SimpleParser;
 
 import Character::{is_digit, is_lower, is_space};
