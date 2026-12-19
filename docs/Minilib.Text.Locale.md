@@ -1,6 +1,6 @@
 # Minilib.Text.Locale
 
-Defined in minilib-text@0.11.1
+Defined in minilib-text@0.12.0
 
 Locale management functions.
 

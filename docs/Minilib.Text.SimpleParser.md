@@ -1,11 +1,33 @@
 # Minilib.Text.SimpleParser
 
-Defined in minilib-text@0.11.1
+Defined in minilib-text@0.12.0
 
 Simple text parser. Customizable by monadic operations.
 - Stream of characters
 - Basic parsers such as character matching
 - Create complex parsers with composition
+
+## Examples
+
+```fix
+ignore_whitespaces: Parser () = match_str_class(Character::is_space).forget;
+
+// Parses strings like `"name = 123"`.
+parse_key_value: Parser (String, I64) = (
+  let name = *match_str_class(Character::is_alnum);
+  ignore_whitespaces;;
+  match_char('=');;
+  ignore_whitespaces;;
+  let value = *match_integer;
+  pure $ (name, value)
+);
+
+main: IO () = (
+  let str = "price = 120";
+  let res = parse_key_value.eval_parser_str(str);
+  assert_eq(|_|"", ok $ ("price", 120), res)
+);
+```
 
 ## Values
 

@@ -1,6 +1,6 @@
 # Minilib.Text.WParser
 
-Defined in minilib-text@0.11.1
+Defined in minilib-text@0.12.0
 
 Wide-character text parser. Customizable by monadic operations.
 - Stream of wide-characters

@@ -1,6 +1,6 @@
 # Minilib.Text.Unicode
 
-Defined in minilib-text@0.11.1
+Defined in minilib-text@0.12.0
 
 Unicode strings and conversions (UTF8/UTF16/UTF32)
 
@@ -12,13 +12,14 @@ by using `to_string`.
 
 `UTF32String` is suitable for working with strings containing Unicode characters.
 
-Example:
-```
+## Example
+
+```fix
 let str = "aAあいう😊😀";                       // an ordinary string (encoded in utf-8)
 let wstr: UTF32String = str.to_utf32_string;     // convert to a wide string
-assert_equal("size", 7, wstr.@size);;         // number of wide characters
+assert_eq(|_|"size", 7, wstr.@size);;            // number of wide characters
 let wstr = wstr.get_sub(5, 7);                   // get substring of a wide string
-assert_equal("str", "😊😀", wstr.to_string);;   // convert back to an ordinary string
+assert_eq(|_|"str", "😊😀", wstr.to_string)     // convert back to an ordinary string
 ```
 
 ## Values

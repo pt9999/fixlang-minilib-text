@@ -1,6 +1,6 @@
 # Minilib.Text.WideChar
 
-Defined in minilib-text@0.11.1
+Defined in minilib-text@0.12.0
 
 Wide-character definition and classification.
 
@@ -12,8 +12,33 @@ using classification functions such as `WideChar::is_alpha`.
 You can also get the width of a wide character or a wide string
 using functions such as `wcwidth`, `wcswidth`, `get_width`.
 
-Note: The results of functions in this module are affected by the `LC_TYPE` locale, so
+Note: The results of functions in this module are affected by the `LC_CTYPE` locale, so
 you may need to call `Locale::init_locale` or `Locale::set_locale` first.
+
+## Examples
+
+```fix
+import Minilib.Text.Locale;
+import Minilib.Text.Unicode;
+import Minilib.Text.WideChar;
+
+// Converts a string to a wide char
+let to_wide_char: String -> WideChar = |str| str.to_utf32_string.@(0);
+
+// With `LC_CTYPE=C`, 'A' is an alphabet, but 'あ' is not an alphabet.
+set_locale(lc_ctype, locale_C).try(pure);;
+assert_eq(|_|"case1", true, WideChar::is_alpha("A".to_wide_char));;
+assert_eq(|_|"case2", false, WideChar::is_alpha("あ".to_wide_char));;
+
+// With `LC_CTYPE=C_UTF8`, both 'A' and 'あ' are alphabets.
+set_locale(lc_ctype, locale_C_UTF8).try(pure);;
+assert_eq(|_|"case3", true, WideChar::is_alpha("A".to_wide_char));;
+assert_eq(|_|"case4", true, WideChar::is_alpha("あ".to_wide_char));;
+
+// You can get the width of a wide character using `wcwidth`.
+assert_eq(|_|"case5", 1, WideChar::wcwidth("A".to_wide_char));;
+assert_eq(|_|"case6", 2, WideChar::wcwidth("あ".to_wide_char))
+```
 
 ## Values
 
