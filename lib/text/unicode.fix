@@ -53,6 +53,15 @@ namespace UTFString {
     // # Parameters
     //
     // * `array` - An array of code units.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = UTFString::make([0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32]);
+    // assert_eq(|_|"", "Aあ😊😀", wstr.to_string);;
+    // // In UTF-16, "😊" and "😀" are encoded using surrogate-pair
+    // let wstr: UTF16String = UTFString::make([0x41_U16, 0x3042_U16, 0xd83d_U16, 0xde0a_U16, 0xd83d_U16, 0xde00_U16]);
+    // assert_eq(|_|"", "Aあ😊😀", wstr.to_string)
+    // ```
     make: Array a -> UTFString a;
     make = |array| UTFString { data: array };
 
@@ -65,6 +74,12 @@ namespace UTFString {
     // # Parameters
     //
     // * `array` - An array of code units.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = from_array $ [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32];
+    // assert_eq(|_|"", "Aあ😊😀", wstr.to_string)
+    // ```
     from_array: Array a -> UTFString a;
     from_array = UTFString::make;
 
@@ -75,6 +90,12 @@ namespace UTFString {
     // # Parameters
     //
     // * `str` - A unicode string.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+    // assert_eq(|_|"", [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32], wstr.to_array)
+    // ```
     to_array: UTFString a -> Array a;
     to_array = UTFString::@data;
 
@@ -86,6 +107,12 @@ namespace UTFString {
     //
     // # Parameters
     // * `iter` - An iterator of code units.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = from_iter $ [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32].to_iter;
+    // assert_eq(|_|"", "Aあ😊😀", wstr.to_string)
+    // ```
     from_iter: [iter: Iterator, Item iter = a] iter -> UTFString a;
     from_iter = |iter| (
         UTFString::from_array(iter.to_array)
@@ -97,6 +124,12 @@ namespace UTFString {
     //
     // # Parameters
     // * `str` - A unicode string.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+    // assert_eq(|_|"", [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32], wstr.to_iter.to_array)
+    // ```
     to_iter: [?i: Iterator, Item ?i = a] UTFString a -> ?i;
     to_iter = |str| str.to_array.to_iter;
 
@@ -105,10 +138,24 @@ namespace UTFString {
     // # Parameters
     //
     // * `c` - A code unit.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = from_code_unit $ 0x41_U32;
+    // assert_eq(|_|"", "A", wstr.to_string);;
+    // let wstr: UTF32String = from_code_unit $ 0x1f60a_U32;
+    // assert_eq(|_|"", "😊", wstr.to_string)
+    // ```
     from_code_unit: a -> UTFString a;
     from_code_unit = |c| UTFString::make([c]);
 
     // An empty unicode string.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = empty;
+    // assert_eq(|_|"", "", wstr.to_string)
+    // ```
     empty: UTFString a;
     empty = UTFString { data: [] };
 
@@ -117,6 +164,14 @@ namespace UTFString {
     // # Parameters
     //
     // * `str` - The unicode string to be checked.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = empty;
+    // assert_eq(|_|"", true, wstr.is_empty);;
+    // let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+    // assert_eq(|_|"", false, wstr.is_empty)
+    // ```
     is_empty : UTFString a -> Bool;
     is_empty = |s| s.@size == 0;
 
@@ -134,6 +189,15 @@ namespace UTFString {
     // # Parameters
     //
     // * `str` - The unicode string to be converted.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+    // assert_eq(|_|"", 4, wstr.@size);;
+    // // In UTF-16, "😊" and "😀" are encoded using surrogate-pair
+    // let wstr: UTF16String = "Aあ😊😀".to_utf16_string;
+    // assert_eq(|_|"", 6, wstr.@size)
+    // ```
     @size: UTFString a -> I64;
     @size = |s| s.@data.@size;
 
@@ -141,8 +205,23 @@ namespace UTFString {
     // A wide character in half-width form counts as 1, a wide character in full-width form counts as 2.
     // Returns -1 if the wide string contains non-printable characters.
     //
+    // Note: The results of this function are affected by the `LC_CTYPE` locale.
+    //
     // # Parameters
     // * `str` - A string which can be converted to `UTF32String`.
+    //
+    // # Example
+    // ```fix
+    // import Minilib.Text.Locale;
+    // try(undefined) $ with_locale(lc_all, locale_C_UTF8) $ do {
+    //   let wstr: UTF32String = "A".to_utf32_string;
+    //   assert_eq(|_|"a", 1, wstr.get_width).lift;;
+    //   let wstr: UTF32String = "あ".to_utf32_string;
+    //   assert_eq(|_|"b", 2, wstr.get_width).lift;;
+    //   let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+    //   assert_eq(|_|"c", 1 + 2 + 2 + 2, wstr.get_width).lift
+    // }
+    // ```
     get_width: [s: ToUTF32String] s -> I64;
     get_width = |str| (
         let wstr = str.to_utf32_string;
@@ -156,6 +235,12 @@ namespace UTFString {
     //
     // * `i` - The index of the code unit.
     // * `str` - The unicode string to be converted.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+    // assert_eq(|_|"", 0x1f60a_U32, wstr.@(2)) // "😊"
+    // ```
     @: I64 -> UTFString a -> a;
     @ = |i, s| s.@data.@(i);
 
@@ -166,6 +251,12 @@ namespace UTFString {
     // * `start` - The start index of the substring.
     // * `end` - The end index of the substring.
     // * `str` - The unicode string to be sliced.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+    // assert_eq(|_|"", "😊😀", wstr.get_sub(2, 4).to_string)
+    // ```
     get_sub: I64 -> I64 -> UTFString a -> UTFString a;
     get_sub = |start, end, s| UTFString { data: s.@data.get_sub(start, end) };
 
@@ -177,6 +268,13 @@ namespace UTFString {
     //
     // * `first` - The first unicode string.
     // * `second` - The second unicode string.
+    //
+    // # Example
+    // ```fix
+    // let wstr1: UTF32String = "Aあ".to_utf32_string;
+    // let wstr2: UTF32String = "😊😀".to_utf32_string;
+    // assert_eq(|_|"", "Aあ😊😀", wstr1.concat(wstr2).to_string)
+    // ```
     concat : UTFString a -> UTFString a -> UTFString a;
     concat = |rhs, lhs| (
         UTFString { data : lhs.@data.append(rhs.@data) }
@@ -192,6 +290,13 @@ namespace UTFString {
     // * `token` - The token to be searched.
     // * `start_idx` - The index to start searching from.
     // * `str` - The unicode string to be searched.
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "ABCあいう😊😀".to_utf32_string;
+    // assert_eq(|_|"", some(3), wstr.find("あいう".to_utf32_string, 0));;
+    // assert_eq(|_|"", none(), wstr.find("あいう".to_utf32_string, 4));;
+    // assert_eq(|_|"", some(6), wstr.find("😊😀".to_utf32_string, 4))
+    // ```
     find : [a: Eq] UTFString a -> I64 -> UTFString a -> Option I64;
     find = |tok, start, str| (
         let n = str.@size;
@@ -218,6 +323,13 @@ namespace UTFString {
     //
     // * `c` - The code unit.
     // * `str` - The unicode string to be modified.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ".to_utf32_string;
+    // let wstr = wstr.push_back(0x1f60a_U32);
+    // assert_eq(|_|"", "Aあ😊", wstr.to_string)
+    // ```
     push_back: a -> UTFString a -> UTFString a;
     push_back = |c, s| s.mod_data(push_back(c));
 
@@ -227,6 +339,13 @@ namespace UTFString {
     // # Parameters
     //
     // * `str` - The unicode string to be modified.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ😊".to_utf32_string;
+    // let wstr = wstr.pop_back;
+    // assert_eq(|_|"", "Aあ", wstr.to_string)
+    // ```
     pop_back: UTFString a -> UTFString a;
     pop_back = |s| s.mod_data(pop_back);
 
@@ -237,6 +356,13 @@ namespace UTFString {
     // * `i` - The index of the code unit.
     // * `c` - The code unit.
     // * `str` - The unicode string to be modified.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "Aあ😊".to_utf32_string;
+    // let wstr = wstr.set(2, 'B'.u32);
+    // assert_eq(|_|"", "AあB", wstr.to_string)
+    // ```
     set: I64 -> a -> UTFString a -> UTFString a;
     set = |i, c, s| s.mod_data(set(i, c));
 
@@ -250,6 +376,13 @@ namespace UTFString {
     //
     // * `sep` - A separator.
     // * `str` - A unicode string.
+    //
+    // # Example
+    // ```fix
+    // let wstr: UTF32String = "ABC☆あいう☆😊😀".to_utf32_string;
+    // let sep: UTF32String = "☆".to_utf32_string;
+    // assert_eq(|_|"", ["ABC", "あいう", "😊😀"], wstr.split(sep).map(to_string).to_array)
+    // ```
     split: [a: Eq, ?i: Iterator, Item ?i = UTFString a] UTFString a -> UTFString a -> ?i;
     split = |sep, str| (
         if sep.@size == 0 {
@@ -276,6 +409,15 @@ namespace UTFString {
     // # Parameters
     //
     // * `str` - A string that can be converted to `UTF32String`.
+    //
+    // # Example
+    // ```fix
+    // assert_eq(|_|"", 0x41_U32, "A".to_wide_char);;
+    // assert_eq(|_|"", 0x3042_U32, "あ".to_wide_char);;
+    // assert_eq(|_|"", 0x3042_U32, "あいう".to_wide_char);;
+    // assert_eq(|_|"", 0x1f60a_U32, "😊".to_wide_char);;
+    // assert_eq(|_|"", 0_U32, "".to_wide_char)
+    // ```
     to_wide_char: [s: ToUTF32String] s -> WideChar;
     to_wide_char = |str| (
         let wstr = str.to_utf32_string;
@@ -291,17 +433,39 @@ impl UTFString a : Zero {
 }
 
 // Concatenates two unicode strings.
+//
+// # Example
+// ```fix
+// let wstr1: UTF32String = "Aあ".to_utf32_string;
+// let wstr2: UTF32String = "😊😀".to_utf32_string;
+// assert_eq(|_|"", "Aあ😊😀", (wstr1 + wstr2).to_string)
+// ```
 impl UTFString a: Add {
     add = |lhs, rhs| lhs.concat(rhs);
 }
 
 // Compare two unicode strings as an array of code units.
+//
+// # Example
+// ```fix
+// let wstr1: UTF32String = "ABCあいう😀".to_utf32_string;
+// let wstr2: UTF32String = "ABCあいう😊".to_utf32_string;
+// assert_eq(|_|"", false, wstr1 == wstr2);;
+// assert_eq(|_|"", true, wstr1 == wstr2.set(6, "😀".to_wide_char))
+// ```
 impl [a: Eq] UTFString a: Eq {
     eq = |x, y| x.@data == y.@data;
 }
 
 // Compare two unicode strings as an array of code units.
 // NOTE: This is NOT affected by the `LC_COLLATE` locale, since the order of code units is not affected by the collation.
+//
+// # Example
+// ```fix
+// let wstr1: UTF32String = "ABCあいう😀".to_utf32_string;
+// let wstr2: UTF32String = "ABCあいう😊".to_utf32_string;
+// assert_eq(|_|"", true, wstr1 < wstr2)
+// ```
 impl [a:Eq, a: LessThan] UTFString a: LessThan {
     less_than = |x, y| x.@data < y.@data;
 }
