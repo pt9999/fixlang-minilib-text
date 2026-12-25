@@ -338,7 +338,7 @@ namespace Parser {
     // let p: Parser String = match_str_class_digit.filter(|s| s.@size > 0)
     //        .or_error("one or more digits are required");
     // assert_eq(|_|"", ok $ "012", p.eval_parser_str("012..."));;
-    // assert_eq(|_|"", err $ "one or more digits are required", p.eval_parser_str("abc..."))
+    // assert_eq(|_|"", err $ "line 1, column 1: one or more digits are required", p.eval_parser_str("abc..."))
     // ```
     or_error: String -> Parser a -> Parser a;
     or_error = |msg, p| parser $ |s| (
