@@ -32,11 +32,11 @@ import Character::{is_digit, is_lower, is_space};
 import Minilib.Monad.Error::MonadErrorIF;
 import Minilib.Text.StringEx::{find_byte, from_array, to_array, to_iter};
 import Std::{
-    loop, Array, Bool, ErrMsg, FromString, Functor, I64, Monad, Option, Result, String, ToString, U8, 
-    Array::{@, @size, empty, get_sub, push_back}, Debug::debug_println, FromString::from_string, 
-    Functor::map, Iterator::fold, LessThan::min, LoopState::{break, continue}, Monad::pure, 
-    Option::{as_some, is_none, is_some, map_or, none, some}, 
-    Result::{as_err, as_ok, err, is_err, is_ok, ok}, String::{@size, get_first_byte, get_sub}, 
+    loop, Array, Bool, ErrMsg, FromString, Functor, I64, Monad, Option, Result, String, ToString, U8,
+    Array::{@, @size, empty, get_sub, push_back}, Debug::debug_println, FromString::from_string,
+    Functor::map, Iterator::fold, LessThan::min, LoopState::{break, continue}, Monad::pure,
+    Option::{as_some, is_none, is_some, map_or, none, some},
+    Result::{as_err, as_ok, err, is_err, is_ok, ok}, String::{@size, get_first_byte, get_sub},
     ToString::to_string, Tuple2::@0
 };
 
@@ -249,11 +249,38 @@ namespace Parser {
     unit = pure $ ();
 
     // Returns the current stream position.
+    //
+    // # Examples
+    // ```fix
+    // let p: Parser (String, I64, String) = do {
+    //    let left = *match_str_class_lower;
+    //    match_char('=');;
+    //    let pos = (*get_stream).@position;
+    //    let right = *match_str_class_lower;
+    //    pure $ (left, pos, right)
+    // };
+    // assert_eq(|_|"", ok $ ("abc", 4, "def"), p.eval_parser_str("abc=def"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("abc:def"))
+    // ```
     get_stream: Parser Stream;
     get_stream = parser $ |s| ok $ (s, s);
 
     // Checks whether the parsed result of the specified Parser satisfies the specified conditions.
     // Raises a `e_NotMatch` error if the specified condition is not met.
+    //
+    // # Examples
+    // ```fix
+    // let p: Parser Char = match_any_char.filter(|c| 'a' <= c && c <= 'f');
+    // assert_eq(|_|"", ok $ 'd', p.eval_parser_str("deadbeef"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("xyz"))
+    // ```
+    //
+    // ```fix
+    // let p: Parser I64 = match_integer.filter(|x| x < 100);
+    // assert_eq(|_|"", ok $ 99, p.eval_parser_str("99"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("100"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("abc"))
+    // ```
     filter: (a -> Bool) -> Parser a -> Parser a;
     filter = |f, p| parser $ |s| (
         let (c, next) = *(p.run_parser(s));
@@ -266,6 +293,15 @@ namespace Parser {
     // If the first Parser raises a `e_NotMatch` error, tries the second Parser.
     // Note that `pa1.or_else(pa2)` is interpreted as `or_else(pa2, pa1)`,
     // and  that `pa1.or_else $ pa2` is interpreted as `or_else(pa1, pa2)`.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser String = match_str_class_digit.filter(|s| s.@size > 0)
+    //        .or_else(match_str_class_lower.filter(|s| s.@size > 0));
+    // assert_eq(|_|"", ok $ "012", p.eval_parser_str("012..."));;
+    // assert_eq(|_|"", ok $ "abc", p.eval_parser_str("abc..."));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("...abc"))
+    // ```
     or_else: Parser a -> Parser a -> Parser a;
     or_else = |pa2, pa1| parser $ |s| (
         let res = pa1.run_parser(s);
@@ -280,11 +316,30 @@ namespace Parser {
 
     // Flipped version of `or_else`.
     // `pa1.or_elseF $ pa2` is equivalent to `pa1.or_else(pa2)`.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser String = (
+    //      match_str_class_digit.filter(|s| s.@size > 0).or_elseF $
+    //      match_str_class_lower.filter(|s| s.@size > 0)
+    // );
+    // assert_eq(|_|"", ok $ "012", p.eval_parser_str("012..."));;
+    // assert_eq(|_|"", ok $ "abc", p.eval_parser_str("abc..."));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("...abc"))
+    // ```
     or_elseF: Parser a -> Parser a -> Parser a;
     or_elseF = |pa1, pa2| pa1.or_else(pa2);
 
     // If the Parser reports any error (including `e_NotMatch`),
     // raises the specified string as an error.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser String = match_str_class_digit.filter(|s| s.@size > 0)
+    //        .or_error("one or more digits are required");
+    // assert_eq(|_|"", ok $ "012", p.eval_parser_str("012..."));;
+    // assert_eq(|_|"", err $ "one or more digits are required", p.eval_parser_str("abc..."))
+    // ```
     or_error: String -> Parser a -> Parser a;
     or_error = |msg, p| parser $ |s| (
         let res = p.run_parser(s);
@@ -312,6 +367,13 @@ namespace Parser {
     // an array of successful matches.
     // If a e_NotMatch error is raised, returns as success.
     // If an error other than e_NotMatch is raised, reports that error.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser (Array Char) = repeat(match_char_class(|c| '0' <= c && c <= '9'));
+    // assert_eq(|_|"", ok $ ['0', '1', '2', '3'], p.eval_parser_str("0123abc"));;
+    // assert_eq(|_|"", ok $ [], p.eval_parser_str("abc"))
+    // ```
     repeat: Parser a -> Parser (Array a);
     repeat = |p| parser $ |s| (
         let array = Array::empty(100);
@@ -341,6 +403,13 @@ namespace Parser {
 
     // Same as `zero_or_more`, but raises a e_NotMatch error
     // if the array length is zero.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser (Array Char) = one_or_more(match_char_class(|c| '0' <= c && c <= '9'));
+    // assert_eq(|_|"", ok $ ['0', '1', '2', '3'], p.eval_parser_str("0123abc"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("abc"))
+    // ```
     one_or_more: Parser a -> Parser (Array a);
     one_or_more = |p| (
         repeat(p).filter(|array| array.@size >= 1)
@@ -348,12 +417,27 @@ namespace Parser {
 
     // `p.if_exists` returns `some(x)` if `p` returns `x` as a parse result,
     // or `none()` if `p` does not match.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser (Option I64) = match_integer.if_exists;
+    // assert_eq(|_|"", ok $ some(123), p.eval_parser_str("0123abc"));;
+    // assert_eq(|_|"", ok $ none(), p.eval_parser_str("abc"))
+    // ```
     if_exists: Parser a -> Parser (Option a);
     if_exists = |p| (
         p.map(some).or_else(pure $ none())
     );
 
     // Matches zero-length string at the end of stream.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser () = match_end_of_stream;
+    // assert_eq(|_|"case 1", ok $ (), p.eval_parser_str(""));;
+    // println("res=" + p.eval_parser_str("abc").to_string);;
+    // assert_eq(|_|"case 2", err $ "line 1, column 1: Missing EOS", p.eval_parser_str("abc"))
+    // ```
     match_end_of_stream: Parser ();
     match_end_of_stream = parser $ |s| (
         if s.advance.is_some {
@@ -365,6 +449,13 @@ namespace Parser {
     // Matches any single character. The parsed result is
     // a single matched character.
     // If the match fails (eg. the end of stream), a `e_NotMatch` error is raised.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser Char = match_any_char;
+    // assert_eq(|_|"", ok $ 'a', p.eval_parser_str("abc"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str(""))
+    // ```
     match_any_char: Parser Char;
     match_any_char = parser $ |s| (
         s.advance.map_or(
@@ -376,6 +467,14 @@ namespace Parser {
     // Matches a single character specified by the argument.
     // The parsed result is nothing.
     // If the match fails, a `e_NotMatch` error is raised.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser () = match_char('a');
+    // assert_eq(|_|"", ok $ (), p.eval_parser_str("abc"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("bc"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str(""))
+    // ```
     match_char: Char -> Parser ();
     match_char = |chr| parser $ |s| (
         s.advance.map_or(
@@ -389,6 +488,7 @@ namespace Parser {
     // Matches a single character if it exists.
     // The parsed result is `some(c)` if it exists,
     // `none()` if it does not exist.
+    DEPRECATED[match_char_if_exists, "Use `match_char(c).if_exists` instead."];
     match_char_if_exists: U8 -> Parser (Option U8);
     match_char_if_exists = |c| (
         match_any_char.filter(|c1| c1 == c).map(some).or_else(pure $ none())
@@ -397,6 +497,14 @@ namespace Parser {
     // Matches a character which is included in the specified string.
     // The parsed result is a string consisting of the single matched character.
     // If the match fails, a `e_NotMatch` error is raised.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser String = match_one_of_char("+-*/");
+    // assert_eq(|_|"", ok $ "*", p.eval_parser_str("*123"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("%123"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str(""))
+    // ```
     match_one_of_char: String -> Parser String;
     match_one_of_char = |str| do {
         let c = *match_any_char;
@@ -411,6 +519,14 @@ namespace Parser {
     // Matches a string specified by the argument.
     // The parsed result is nothing.
     // If the match fails, a `e_NotMatch` error is raised.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser () = match_str("while");
+    // assert_eq(|_|"", ok $ (), p.eval_parser_str("while (true)"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("for (;;)"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str(""))
+    // ```
     match_str: String -> Parser ();
     match_str = |str| (
         if str.@size == 1 { // Optimization
@@ -431,12 +547,27 @@ namespace Parser {
     match_empty_str = unit.map(|_| "");
 
     // Matches a character satisfying the specified condition.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser Char = match_char_class(|c| '0' <= c && c <= '9');
+    // assert_eq(|_|"", ok $ '1', p.eval_parser_str("123abc"));;
+    // assert_eq(|_|"", err $ e_NotMatch, p.eval_parser_str("abc"))
+    // ```
     match_char_class: (Char -> Bool) -> Parser Char;
     match_char_class = |f| (
         match_any_char.filter(f)
     );
 
     // Matches a zero-or-more-length string. Each character should satisfy the specified condition.
+    //
+    // # Example
+    // ```fix
+    // let p: Parser String = match_str_class(|c| '0' <= c && c <= '9');
+    // assert_eq(|_|"", ok $ "123", p.eval_parser_str("123abc"));;
+    // assert_eq(|_|"", ok $ "", p.eval_parser_str("abc"));;
+    // assert_eq(|_|"", ok $ "", p.eval_parser_str(""))
+    // ```
     match_str_class: (Char -> Bool) -> Parser String;
     match_str_class = |f| (
         repeat(match_char_class(f))
