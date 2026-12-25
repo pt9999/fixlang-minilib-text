@@ -1,6 +1,6 @@
 # Minilib.Text.Unicode
 
-Defined in minilib-text@0.12.0
+Defined in minilib-text@0.12.1
 
 Unicode strings and conversions (UTF8/UTF16/UTF32)
 
@@ -93,6 +93,13 @@ Gets the code unit of a unicode string at the specified index.
 * `i` - The index of the code unit.
 * `str` - The unicode string to be converted.
 
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+assert_eq(|_|"", 0x1f60a_U32, wstr.@(2)) // "😊"
+```
+
 #### @size
 
 Type: `Minilib.Text.Unicode::UTFString a -> Std::I64`
@@ -102,6 +109,16 @@ Gets the length of a unicode string (= the count of code units).
 ##### Parameters
 
 * `str` - The unicode string to be converted.
+
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+assert_eq(|_|"", 4, wstr.@size);;
+// In UTF-16, "😊" and "😀" are encoded using surrogate-pair
+let wstr: UTF16String = "Aあ😊😀".to_utf16_string;
+assert_eq(|_|"", 6, wstr.@size)
+```
 
 #### concat
 
@@ -116,11 +133,26 @@ Note: Since `s1.concat(s2)` puts `s2` after `s1`, `concat(lhs, rhs)` puts `lhs` 
 * `first` - The first unicode string.
 * `second` - The second unicode string.
 
+##### Example
+
+```fix
+let wstr1: UTF32String = "Aあ".to_utf32_string;
+let wstr2: UTF32String = "😊😀".to_utf32_string;
+assert_eq(|_|"", "Aあ😊😀", wstr1.concat(wstr2).to_string)
+```
+
 #### empty
 
 Type: `Minilib.Text.Unicode::UTFString a`
 
 An empty unicode string.
+
+##### Example
+
+```fix
+let wstr: UTF32String = empty;
+assert_eq(|_|"", "", wstr.to_string)
+```
 
 #### find
 
@@ -137,6 +169,15 @@ As a special behavior, if the `token` is empty, this function returns
 * `start_idx` - The index to start searching from.
 * `str` - The unicode string to be searched.
 
+##### Example
+
+```fix
+let wstr: UTF32String = "ABCあいう😊😀".to_utf32_string;
+assert_eq(|_|"", some(3), wstr.find("あいう".to_utf32_string, 0));;
+assert_eq(|_|"", none(), wstr.find("あいう".to_utf32_string, 4));;
+assert_eq(|_|"", some(6), wstr.find("😊😀".to_utf32_string, 4))
+```
+
 #### from_array
 
 Type: `Std::Array a -> Minilib.Text.Unicode::UTFString a`
@@ -151,6 +192,13 @@ NOTE: The array of code units NEED NOT to be null-terminated.
 
 * `array` - An array of code units.
 
+##### Example
+
+```fix
+let wstr: UTF32String = from_array $ [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32];
+assert_eq(|_|"", "Aあ😊😀", wstr.to_string)
+```
+
 #### from_code_unit
 
 Type: `a -> Minilib.Text.Unicode::UTFString a`
@@ -160,6 +208,15 @@ Creates a unicode string from a single code unit.
 ##### Parameters
 
 * `c` - A code unit.
+
+##### Example
+
+```fix
+let wstr: UTF32String = from_code_unit $ 0x41_U32;
+assert_eq(|_|"", "A", wstr.to_string);;
+let wstr: UTF32String = from_code_unit $ 0x1f60a_U32;
+assert_eq(|_|"", "😊", wstr.to_string)
+```
 
 #### from_iter
 
@@ -174,6 +231,13 @@ NOTE: The iterator of code units NEED NOT to be null-terminated.
 ##### Parameters
 
 * `iter` - An iterator of code units.
+
+##### Example
+
+```fix
+let wstr: UTF32String = from_iter $ [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32].to_iter;
+assert_eq(|_|"", "Aあ😊😀", wstr.to_string)
+```
 
 #### get_size
 
@@ -193,6 +257,13 @@ Returns a substring of the specified range.
 * `end` - The end index of the substring.
 * `str` - The unicode string to be sliced.
 
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+assert_eq(|_|"", "😊😀", wstr.get_sub(2, 4).to_string)
+```
+
 #### get_width
 
 Type: `[s : Minilib.Text.Unicode::ToUTF32String] s -> Std::I64`
@@ -201,9 +272,25 @@ Returns the width of a wide string.
 A wide character in half-width form counts as 1, a wide character in full-width form counts as 2.
 Returns -1 if the wide string contains non-printable characters.
 
+Note: The results of this function are affected by the `LC_CTYPE` locale.
+
 ##### Parameters
 
 * `str` - A string which can be converted to `UTF32String`.
+
+##### Example
+
+```fix
+import Minilib.Text.Locale;
+try(undefined) $ with_locale(lc_all, locale_C_UTF8) $ do {
+  let wstr: UTF32String = "A".to_utf32_string;
+  assert_eq(|_|"a", 1, wstr.get_width).lift;;
+  let wstr: UTF32String = "あ".to_utf32_string;
+  assert_eq(|_|"b", 2, wstr.get_width).lift;;
+  let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+  assert_eq(|_|"c", 1 + 2 + 2 + 2, wstr.get_width).lift
+}
+```
 
 #### is_empty
 
@@ -214,6 +301,15 @@ Returns if the unicode string is empty or not.
 ##### Parameters
 
 * `str` - The unicode string to be checked.
+
+##### Example
+
+```fix
+let wstr: UTF32String = empty;
+assert_eq(|_|"", true, wstr.is_empty);;
+let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+assert_eq(|_|"", false, wstr.is_empty)
+```
 
 #### make
 
@@ -227,6 +323,16 @@ NOTE: The array of code units NEED NOT to be null-terminated.
 
 * `array` - An array of code units.
 
+##### Example
+
+```fix
+let wstr: UTF32String = UTFString::make([0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32]);
+assert_eq(|_|"", "Aあ😊😀", wstr.to_string);;
+// In UTF-16, "😊" and "😀" are encoded using surrogate-pair
+let wstr: UTF16String = UTFString::make([0x41_U16, 0x3042_U16, 0xd83d_U16, 0xde0a_U16, 0xd83d_U16, 0xde00_U16]);
+assert_eq(|_|"", "Aあ😊😀", wstr.to_string)
+```
+
 #### pop_back
 
 Type: `Minilib.Text.Unicode::UTFString a -> Minilib.Text.Unicode::UTFString a`
@@ -237,6 +343,14 @@ If the unicode string is empty, this function does nothing.
 ##### Parameters
 
 * `str` - The unicode string to be modified.
+
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ😊".to_utf32_string;
+let wstr = wstr.pop_back;
+assert_eq(|_|"", "Aあ", wstr.to_string)
+```
 
 #### push_back
 
@@ -249,6 +363,14 @@ Pushes a code unit to the back of a unicode string.
 * `c` - The code unit.
 * `str` - The unicode string to be modified.
 
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ".to_utf32_string;
+let wstr = wstr.push_back(0x1f60a_U32);
+assert_eq(|_|"", "Aあ😊", wstr.to_string)
+```
+
 #### set
 
 Type: `Std::I64 -> a -> Minilib.Text.Unicode::UTFString a -> Minilib.Text.Unicode::UTFString a`
@@ -260,6 +382,14 @@ Sets the code unit of a unicode string at the specified index.
 * `i` - The index of the code unit.
 * `c` - The code unit.
 * `str` - The unicode string to be modified.
+
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ😊".to_utf32_string;
+let wstr = wstr.set(2, 'B'.u32);
+assert_eq(|_|"", "AあB", wstr.to_string)
+```
 
 #### split
 
@@ -276,6 +406,14 @@ a single code unit.
 * `sep` - A separator.
 * `str` - A unicode string.
 
+##### Example
+
+```fix
+let wstr: UTF32String = "ABC☆あいう☆😊😀".to_utf32_string;
+let sep: UTF32String = "☆".to_utf32_string;
+assert_eq(|_|"", ["ABC", "あいう", "😊😀"], wstr.split(sep).map(to_string).to_array)
+```
+
 #### to_array
 
 Type: `Minilib.Text.Unicode::UTFString a -> Std::Array a`
@@ -287,6 +425,13 @@ Converts a unicode string to an array of code units.
 ##### Parameters
 
 * `str` - A unicode string.
+
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+assert_eq(|_|"", [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32], wstr.to_array)
+```
 
 #### to_iter
 
@@ -300,6 +445,13 @@ Converts a unicode string to an iterator of code units.
 
 * `str` - A unicode string.
 
+##### Example
+
+```fix
+let wstr: UTF32String = "Aあ😊😀".to_utf32_string;
+assert_eq(|_|"", [0x41_U32, 0x3042_U32, 0x1f60a_U32, 0x1f600_U32], wstr.to_iter.to_array)
+```
+
 #### to_wide_char
 
 Type: `[s : Minilib.Text.Unicode::ToUTF32String] s -> Minilib.Text.WideChar::WideChar`
@@ -310,6 +462,16 @@ If the coverted wide string is empty, this function returns `0_U32`.
 ##### Parameters
 
 * `str` - A string that can be converted to `UTF32String`.
+
+##### Example
+
+```fix
+assert_eq(|_|"", 0x41_U32, "A".to_wide_char);;
+assert_eq(|_|"", 0x3042_U32, "あ".to_wide_char);;
+assert_eq(|_|"", 0x3042_U32, "あいう".to_wide_char);;
+assert_eq(|_|"", 0x1f60a_U32, "😊".to_wide_char);;
+assert_eq(|_|"", 0_U32, "".to_wide_char)
+```
 
 ## Types and aliases
 
@@ -405,14 +567,39 @@ Type: `a -> Minilib.Text.Unicode::UTFString Std::U8`
 
 Concatenates two unicode strings.
 
+#### Example
+
+```fix
+let wstr1: UTF32String = "Aあ".to_utf32_string;
+let wstr2: UTF32String = "😊😀".to_utf32_string;
+assert_eq(|_|"", "Aあ😊😀", (wstr1 + wstr2).to_string)
+```
+
 ### impl `[a : Std::Eq] Minilib.Text.Unicode::UTFString a : Std::Eq`
 
 Compare two unicode strings as an array of code units.
+
+#### Example
+
+```fix
+let wstr1: UTF32String = "ABCあいう😀".to_utf32_string;
+let wstr2: UTF32String = "ABCあいう😊".to_utf32_string;
+assert_eq(|_|"", false, wstr1 == wstr2);;
+assert_eq(|_|"", true, wstr1 == wstr2.set(6, "😀".to_wide_char))
+```
 
 ### impl `[a : Std::Eq, a : Std::LessThan] Minilib.Text.Unicode::UTFString a : Std::LessThan`
 
 Compare two unicode strings as an array of code units.
 NOTE: This is NOT affected by the `LC_COLLATE` locale, since the order of code units is not affected by the collation.
+
+#### Example
+
+```fix
+let wstr1: UTF32String = "ABCあいう😀".to_utf32_string;
+let wstr2: UTF32String = "ABCあいう😊".to_utf32_string;
+assert_eq(|_|"", true, wstr1 < wstr2)
+```
 
 ### impl `[a : Std::Eq, a : Std::LessThanOrEq] Minilib.Text.Unicode::UTFString a : Std::LessThanOrEq`
 
