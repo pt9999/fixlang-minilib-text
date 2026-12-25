@@ -93,6 +93,7 @@ test_with_locale = (
     assert_equal("original_lc_all", original_lc_all, *get_locale(lc_all))
 );
 
+TEST[main];
 main: IO ();
 main = (
     [

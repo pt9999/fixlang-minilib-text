@@ -20,7 +20,6 @@ preliminary_commands = [["make", "-s", "lib.o", "CFLAGS=-Wall"]]
 [build.test]
 opt_level = "basic"
 files = [
-    "tests/test.fix",
     "tests/text/locale_test.fix",
     "tests/text/simple_parser_test.fix",
     "tests/text/unicode_test.fix",

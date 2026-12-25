@@ -494,6 +494,7 @@ test_utf8_enc_dec = (
     ].run_tests
 );
 
+TEST[main];
 main: IO ();
 main = (
     [

@@ -146,6 +146,7 @@ test_wcswidth = make_table_test("test_wcswidth",
     assert_equal("wcswidth(" + str + ")", expected, actual)
 );
 
+TEST[main];
 main: IO ();
 main = (
     [

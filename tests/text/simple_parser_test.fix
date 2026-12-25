@@ -2,10 +2,7 @@ module SimpleParserTest;
 
 import Character::{is_alpha, is_space};
 import Minilib.Monad.Error::MonadErrorIF::{catch, error};
-import Minilib.Testing.UnitTest::{
-    assert_equal, assert_true, make_table_test, make_test, run_test_driver, run_tests, TestCase, 
-    TestCase::empty
-};
+import Minilib.Testing.UnitTest::{assert_equal, assert_true, make_table_test, make_test, run_test_driver, run_tests, TestCase};
 import Minilib.Text.SimpleParser::{
     e_NotMatch, Char, Parser, 
     Parser::{
@@ -488,6 +485,7 @@ test_parser_bind = (
     pure()
 );
 
+TEST[main];
 main: IO ();
 main = (
     [
@@ -520,8 +518,6 @@ main = (
         test_parser_match_str_class,
         test_parser_integer,
         test_parser_bind,
-        TestCase::empty
     ]
     .run_test_driver
 );
-

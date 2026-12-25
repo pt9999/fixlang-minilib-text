@@ -515,6 +515,7 @@ test_wparser_bind = (
     assert_equal("eq", expected, actual)
 );
 
+TEST[main];
 main: IO ();
 main = (
     [
@@ -553,4 +554,3 @@ main = (
     .map(map(with_locale(lc_all, locale_C_UTF8)))
     .run_test_driver
 );
-
